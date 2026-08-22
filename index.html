@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Check-in Clínico — Validación de Datos por Gestos</title>
+  
+  <!-- SEO & Metadatos -->
+  <meta name="description" content="Sistema de validación rápida y sin contacto de datos personales para pacientes en recepción de laboratorio clínico con Inteligencia Artificial.">
+  <meta name="theme-color" content="#0284c7">
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Estilos Principales -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Librerías de Machine Learning requeridas por el laboratorio -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+</head>
+<body>
+
+  <!-- Encabezado Clínico -->
+  <header class="clinical-header">
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+            <path d="M12 5v14"/>
+            <path d="M5 12h14"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">LabSalud — Check-in de Pacientes</h1>
+          <p class="brand-subtitle">Módulo de Autovalidación de Datos Personales</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span class="badge badge-system" id="system-status-badge">
+          <span class="status-dot"></span> Inactivo
+        </span>
+        <button id="privacy-info-btn" class="btn-text-link" aria-label="Aviso de Privacidad">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 8v4"/><path d="M12 16h.01"/>
+          </svg>
+          Privacidad
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenedor Principal -->
+  <main class="main-layout">
+
+    <!-- Tarjeta 1: Ficha de Datos del Paciente en Pantalla -->
+    <section class="patient-card" aria-labelledby="patient-card-title">
+      <div class="card-header">
+        <span class="card-tag">Paso 1: Revisa tus datos</span>
+        <h2 id="patient-card-title" class="card-title">¿Tus datos son correctos?</h2>
+      </div>
+
+      <div class="patient-details-grid">
+        <div class="detail-item">
+          <span class="detail-label">Paciente</span>
+          <span class="detail-value highlight">María Elena Quispe Rojas</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Documento (DNI)</span>
+          <span class="detail-value">47893210</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Fecha de Nacimiento</span>
+          <span class="detail-value">14 / 09 / 1988 (37 años)</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Examen Programado</span>
+          <span class="detail-value badge-test">Hemograma Completo + Perfil Lipídico</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Médico Solicitante</span>
+          <span class="detail-value">Dra. Claudia Morales</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Sede / Módulo</span>
+          <span class="detail-value">Sede Central — Módulo 03</span>
+        </div>
+      </div>
+
+      <div class="gesture-guide-box">
+        <p class="guide-intro"><strong>Confirma con la mano frente a la cámara:</strong></p>
+        <div class="guide-chips">
+          <div class="chip chip-yes">
+            <span class="chip-emoji">👍</span>
+            <span class="chip-text"><strong>Pulgar arriba:</strong> Datos correctos</span>
+          </div>
+          <div class="chip chip-no">
+            <span class="chip-emoji">👎</span>
+            <span class="chip-text"><strong>Pulgar abajo:</strong> Hay un error</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tarjeta 2: Visor de Cámara y Decisión en Tiempo Real (R1 y R2) -->
+    <section class="interaction-card">
+      
+      <!-- Contenedor del Video / Cámara -->
+      <div class="camera-wrapper">
+        <div id="webcam-container" class="webcam-box">
+          <div id="camera-placeholder" class="camera-placeholder">
+            <div class="placeholder-icon">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                <circle cx="12" cy="13" r="3"/>
+              </svg>
+            </div>
+            <p class="placeholder-text">Cámara en espera de activación</p>
+            <button id="start-camera-btn" class="btn btn-primary">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="5 3 19 12 5 21 5 3"/>
+              </svg>
+              Iniciar Cámara y Validación
+            </button>
+          </div>
+          <!-- Contenedor de cámara Teachable Machine inyectado aquí -->
+        </div>
+
+        <!-- Superposición de Estado en la Cámara -->
+        <div id="camera-overlay" class="camera-overlay hidden">
+          <div class="target-frame"></div>
+          <div class="overlay-confidence-bar">
+            <div class="conf-info">
+              <span id="overlay-label">Analizando gesto...</span>
+              <span id="overlay-percentage">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="overlay-progress-fill" class="progress-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- R2: PANEL DE DECISIÓN DE NEGOCIO PRINCIPAL (Lo más visible de la pantalla) -->
+      <div id="decision-banner" class="decision-banner decision-idle">
+        <div class="decision-icon-wrapper" id="decision-icon">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 16v-4"/><path d="M12 8h.01"/>
+          </svg>
+        </div>
+        <div class="decision-content">
+          <div class="decision-eyebrow" id="decision-eyebrow">ESTADO DEL PRODUCTO</div>
+          <h3 class="decision-title" id="decision-title">Muestra tu gesto frente a la cámara</h3>
+          <p class="decision-action" id="decision-action">El sistema evaluará la confirmación con un umbral de seguridad clínica del 85%.</p>
+        </div>
+      </div>
+
+      <!-- Barra de Umbral Técnico R1 (Visible y Justificado) -->
+      <div class="threshold-notice">
+        <div class="threshold-info">
+          <span class="threshold-tag">Regla R1 — Seguridad Clínica</span>
+          <span>Umbral configurado: <strong>85% (0.85)</strong></span>
+        </div>
+        <span class="threshold-desc">Si la certeza es menor al 85%, el sistema se abstiene para evitar falsos positivos y asignación médica errónea.</span>
+      </div>
+
+      <!-- Botón de acción para simular siguiente paciente -->
+      <div class="action-buttons-row">
+        <button id="reset-flow-btn" class="btn btn-secondary" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          Siguiente Paciente / Reiniciar
+        </button>
+      </div>
+
+    </section>
+
+    <!-- Tarjeta 3: Registro de Auditoría de Sesión (R3) -->
+    <section class="audit-card" aria-labelledby="audit-title">
+      <div class="audit-header">
+        <div>
+          <h2 id="audit-title" class="audit-title">Registro de Auditoría de Predicciones (R3)</h2>
+          <p class="audit-subtitle">Trazabilidad de decisiones tomadas en esta sesión</p>
+        </div>
+        <div class="audit-actions">
+          <button id="export-csv-btn" class="btn btn-outline" title="Descargar log como CSV">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Exportar CSV
+          </button>
+          <button id="clear-logs-btn" class="btn btn-ghost" title="Limpiar registros">
+            Limpiar
+          </button>
+        </div>
+      </div>
+
+      <!-- Estadísticas de la sesión -->
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <span class="metric-num" id="metric-total">0</span>
+          <span class="metric-label">Total Lecturas</span>
+        </div>
+        <div class="metric-box metric-success">
+          <span class="metric-num" id="metric-confirmed">0</span>
+          <span class="metric-label">Confirmados (👍)</span>
+        </div>
+        <div class="metric-box metric-warning">
+          <span class="metric-num" id="metric-corrections">0</span>
+          <span class="metric-label">A Corrección (👎)</span>
+        </div>
+        <div class="metric-box metric-neutral">
+          <span class="metric-num" id="metric-rejected">0</span>
+          <span class="metric-label">Abstenciones (&lt;85%)</span>
+        </div>
+      </div>
+
+      <!-- Tabla de Registro -->
+      <div class="table-responsive">
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>Hora</th>
+              <th>Entrada / Gesto</th>
+              <th>Confianza</th>
+              <th>Decisión Ejecutada</th>
+              <th>Resultado</th>
+            </tr>
+          </thead>
+          <tbody id="audit-table-body">
+            <tr class="empty-row">
+              <td colspan="5">Aún no hay predicciones registradas. Inicia la cámara para comenzar.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal R4: Aviso de Privacidad y Tratamiento de Datos (Ley N.° 29733) -->
+  <div id="privacy-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <h3 id="modal-title" class="modal-title">Aviso de Privacidad y Uso de Cámara</h3>
+      </div>
+      <div class="modal-body">
+        <p class="privacy-highlight">
+          <strong>Cumplimiento de la Ley N.° 29733 (Ley de Protección de Datos Personales):</strong>
+        </p>
+        <ul class="privacy-list">
+          <li>
+            <strong>Finalidad exclusiva:</strong> La cámara se utiliza únicamente para el reconocimiento instantáneo de gestos de confirmación (pulgar arriba / abajo) durante el proceso de recepción del paciente.
+          </li>
+          <li>
+            <strong>Procesamiento 100% en su dispositivo:</strong> Todo el análisis de video y la inferencia de Inteligencia Artificial ocurren localmente en su navegador web mediante TensorFlow.js. <em>Ninguna fotografía, video ni dato biométrico se envía a la nube ni a servidores externos.</em>
+          </li>
+          <li>
+            <strong>Sin almacenamiento de imágenes:</strong> No se guardan archivos de imagen en bases de datos ni memorias permanentes.
+          </li>
+          <li>
+            <strong>Responsable de la aplicación:</strong> Laboratorio Clínico — Proyecto académico (Curso AD5018).
+          </li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button id="accept-privacy-btn" class="btn btn-primary btn-full">
+          Entendido y Acepto
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Script de la aplicación -->
+  <script src="app.js"></script>
+</body>
+</html>
